@@ -124,6 +124,11 @@ func (a *App) requestView(w http.ResponseWriter, r *http.Request, u *User) error
 			return err
 		}
 		_, reviewed := reviews[side]
+		reports, err := collect(ctx, a.db, scanReport, `select `+reportColumns+` from`+reportTables+`where p.request_id = $1 and p.side = $2 order by p.id`, q.ID, side)
+		if err != nil {
+			return err
+		}
+		data["Reports"], data["CanReport"] = reports, len(reports) == 0 || reports[len(reports)-1].Closed
 		data["Messages"], data["Deal"], data["Reviews"], data["Reviewed"] = messages, d, reviews, reviewed
 	}
 	return a.render(w, r, u, "request", data)
@@ -146,14 +151,11 @@ func (a *App) requestAnswer(w http.ResponseWriter, r *http.Request, u *User) err
 		if (q.Kind == "pitch") != (side == "brand") || answer == "save" && side != "brand" {
 			return bad("The other side has to answer this one.")
 		}
-		if side == "brand" && answer == "accept" {
-			var status string
-			if err := tx.QueryRowContext(ctx, `select status from app.brands where user_id = $1`, u.ID).Scan(&status); err != nil {
-				return err
+		if answer == "accept" && q.BrandStatus != "verified" {
+			if side == "brand" {
+				return Brand{Status: q.BrandStatus}.mustBeVerified()
 			}
-			if err := (Brand{Status: status}).mustBeVerified(); err != nil {
-				return err
-			}
+			return bad("This business is not active right now, so you cannot start a deal with it.")
 		}
 		set := map[string]string{
 			"accept":  `status = 'accepted'`,

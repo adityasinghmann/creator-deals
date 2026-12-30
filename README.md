@@ -9,7 +9,7 @@ One Go program, one Postgres database, one dependency (`lib/pq`). No separate fr
 - **Creators** connect Instagram or YouTube, or show their Insights on a call. They see briefs they fit, pitch brands and get a shareable media kit.
 - **Brands** are checked by an admin first. They post briefs, get requests with the best match on top, search creators and send invites.
 - **Deals** go from draft to approval, live, paid and reviewed. Chat opens once a request is accepted.
-- **Admins** verify brands, run verification calls and freeze bad accounts.
+- **Admins** verify brands, run verification calls, answer problem reports and freeze bad accounts.
 
 ## Run it on your computer
 
@@ -107,7 +107,8 @@ Each test makes its own database and removes it. Without the variable, database 
 - Payments. Brands pay creators directly and both sides confirm it.
 - Email or WhatsApp alerts for new requests and messages.
 - Automatic GSTIN lookup. The app checks for typing mistakes and an admin does the rest.
-- Contracts, disputes, saved searches and fake-follower checks.
+- Editing a brief after posting it. Close it and post a new one.
+- Contracts, saved searches, price suggestions and fake-follower checks.
 
 ## Layout
 

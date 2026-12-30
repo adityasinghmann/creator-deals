@@ -20,9 +20,9 @@
   <div><dt>Viewers who interact</dt><dd>{{pct .EngagementPct}}</dd></div>
 </dl>
 <div class="split">
-  <div><h4>Top cities</h4>{{with .TopCities}}{{template "shares" .}}{{else}}<p class="quiet">No city data yet.</p>{{end}}</div>
-  <div><h4>Age</h4>{{with .AgeShares}}{{template "shares" .}}{{else}}<p class="quiet">No age data yet.</p>{{end}}</div>
-  <div><h4>Gender</h4>{{with .GenderShares}}{{template "shares" .}}{{else}}<p class="quiet">No gender data yet.</p>{{end}}</div>
+  <div><p class="mini">Top cities</p>{{with .TopCities}}{{template "shares" .}}{{else}}<p class="quiet">No city data yet.</p>{{end}}</div>
+  <div><p class="mini">Age</p>{{with .AgeShares}}{{template "shares" .}}{{else}}<p class="quiet">No age data yet.</p>{{end}}</div>
+  <div><p class="mini">Gender</p>{{with .GenderShares}}{{template "shares" .}}{{else}}<p class="quiet">No gender data yet.</p>{{end}}</div>
 </div>
 {{range .Notes}}<p class="quiet">{{.}}</p>{{end}}
 {{end}}

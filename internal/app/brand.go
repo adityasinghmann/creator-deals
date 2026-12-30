@@ -365,6 +365,9 @@ func (a *App) briefStatus(w http.ResponseWriter, r *http.Request, u *User) error
 	if err != nil {
 		return err
 	}
+	if status == "open" && b.Past() {
+		return bad("This brief's deadline has passed, so creators would not see it. Post a new brief with a later deadline.")
+	}
 	err = inTx(r.Context(), a.db, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(r.Context(), `update app.briefs set status = $2 where id = $1`, b.ID, status); err != nil {
 			return err
@@ -399,13 +402,14 @@ func (a *App) creatorSearch(w http.ResponseWriter, r *http.Request, u *User) err
 		return err
 	}
 	ctx, q := r.Context(), r.URL.Query()
-	var minLocal, minViews, maxPrice int
+	var minLocal, minViews, maxPrice, minGender, minAge int
 	for _, f := range []struct {
 		into  *int
 		field string
 		label string
 		max   int
-	}{{&minLocal, "local", "Audience in the area", 100}, {&minViews, "views", "Typical views", 1e9}, {&maxPrice, "price", "Price", 1e8}} {
+	}{{&minLocal, "local", "Audience in the area", 100}, {&minViews, "views", "Typical views", 1e9}, {&maxPrice, "price", "Price", 1e8},
+		{&minGender, "gender_pct", "Audience gender share", 100}, {&minAge, "age_pct", "Audience age share", 100}} {
 		if *f.into, err = formInt(r, f.field, f.label, 0, f.max); err != nil {
 			return err
 		}
@@ -443,6 +447,8 @@ func (a *App) creatorSearch(w http.ResponseWriter, r *http.Request, u *User) err
 			case !c.Listed,
 				local < float64(minLocal),
 				c.Snap.MedianViews < minViews,
+				q.Get("gender") != "" && c.Snap.Audience.Genders[q.Get("gender")] < float64(max(minGender, 1)),
+				q.Get("age") != "" && c.Snap.Audience.Ages[q.Get("age")] < float64(max(minAge, 1)),
 				maxPrice > 0 && c.PriceINR > maxPrice,
 				q.Get("niche") != "" && !slices.Contains(c.Niches, q.Get("niche")),
 				q.Get("language") != "" && !slices.Contains(c.Languages, q.Get("language")),

@@ -23,6 +23,10 @@ func (a *App) adminHome(w http.ResponseWriter, r *http.Request, u *User) error {
 	if err != nil {
 		return err
 	}
+	reports, err := collect(ctx, a.db, scanReport, `select `+reportColumns+` from`+reportTables+`where p.closed_at is null order by p.id`)
+	if err != nil {
+		return err
+	}
 	var n struct{ Creators, Checked, Deals, Complete int }
 	err = a.db.QueryRowContext(ctx, `select (select count(*) from app.creators), (select count(distinct creator_id) from app.current_snapshots),
 		(select count(*) from app.deals), (select count(*) from app.deals where status = 'complete' and updated_at > now() - interval '30 days')`).
@@ -30,7 +34,7 @@ func (a *App) adminHome(w http.ResponseWriter, r *http.Request, u *User) error {
 	if err != nil {
 		return err
 	}
-	return a.render(w, r, u, "admin", map[string]any{"Brands": brands, "Calls": calls, "N": n})
+	return a.render(w, r, u, "admin", map[string]any{"Brands": brands, "Calls": calls, "Reports": reports, "N": n})
 }
 
 func (a *App) adminBrand(w http.ResponseWriter, r *http.Request, u *User) error {

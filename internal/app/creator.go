@@ -45,11 +45,51 @@ func (a *App) deleteAccount(w http.ResponseWriter, r *http.Request, u *User) err
 	if r.FormValue("confirm") != "DELETE" {
 		return bad("Type DELETE in capital letters to delete your account.")
 	}
-	if _, err := a.db.ExecContext(r.Context(), `delete from app.users where id = $1`, u.ID); err != nil {
+	ctx := r.Context()
+	err := inTx(ctx, a.db, func(tx *sql.Tx) error {
+		if err := lockScores(ctx, tx); err != nil {
+			return err
+		}
+		var owes, finished bool
+		err := tx.QueryRowContext(ctx, `select coalesce(bool_or(d.status in ('live', 'paid')), false), coalesce(bool_or(d.status = 'complete'), false)
+			from app.deals d join app.requests q on q.id = d.request_id join app.briefs b on b.id = q.brief_id where b.brand_id = $1`, u.ID).Scan(&owes, &finished)
+		if err != nil {
+			return err
+		}
+		if owes {
+			return bad("Finish your live deals first: a creator still has to be paid or confirm the money. If something is wrong, report a problem on that deal.")
+		}
+		if finished {
+			return forgetBrand(ctx, tx, u.ID)
+		}
+		_, err = tx.ExecContext(ctx, `delete from app.users where id = $1`, u.ID)
+		return err
+	})
+	if err != nil {
 		return err
 	}
 	a.setCookie(w, sessionCookie, "", -1)
 	return redirect(w, r, "/")
+}
+
+// forgetBrand removes everything about a business but keeps the bare record of
+// finished deals, because creators' ratings are built on them.
+func forgetBrand(ctx context.Context, tx *sql.Tx, id int64) error {
+	for _, q := range []string{
+		`update app.users set email = 'deleted-' || id || '@deleted.invalid', role = null where id = $1`,
+		`update app.brands set company = 'Deleted business', city = '', website = '', about = '', reg_number = '', proof_note = '', status = 'frozen', status_note = '' where user_id = $1`,
+		`update app.briefs set status = 'closed', details = '' where brand_id = $1`,
+		`delete from app.messages where sender_id = $1`,
+		`delete from app.requests q using app.briefs b where b.id = q.brief_id and b.brand_id = $1
+			and not exists (select 1 from app.deals d where d.request_id = q.id and d.status = 'complete')`,
+		`delete from app.matches m using app.briefs b where b.id = m.brief_id and b.brand_id = $1`,
+		`delete from app.sessions where user_id = $1`,
+	} {
+		if _, err := tx.ExecContext(ctx, q, id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 type accountRow struct {
@@ -107,6 +147,9 @@ type requestRow struct {
 	ExpiresAt time.Time
 	Deal      sql.NullString
 	IsNew     bool
+
+	BrandStatus string
+	Listed      bool // the creator's media kit is public
 }
 
 // State folds expiry into the stored status.
@@ -122,14 +165,14 @@ func (q requestRow) Waiting() bool { s := q.State(); return s == "pending" || s 
 
 const requestColumns = `q.id, q.brief_id, b.title, br.company, q.creator_id, c.display_name, c.slug, q.kind, q.message, q.price_inr, q.status,
 	q.detail, q.stats, q.created_at, q.expires_at, d.status,
-	not exists (select 1 from app.deals d2 join app.requests q2 on q2.id = d2.request_id where q2.creator_id = q.creator_id and d2.status in ('complete', 'cancelled'))`
+	not exists (select 1 from app.deals d2 join app.requests q2 on q2.id = d2.request_id where q2.creator_id = q.creator_id and d2.status in ('complete', 'cancelled')), br.status, c.listed`
 const requestTables = ` app.requests q join app.briefs b on b.id = q.brief_id join app.brands br on br.user_id = b.brand_id
 	join app.creators c on c.user_id = q.creator_id left join app.deals d on d.request_id = q.id `
 
 func scanRequest(r scanner) (requestRow, error) {
 	var q requestRow
 	err := r.Scan(&q.ID, &q.BriefID, &q.Title, &q.Company, &q.CreatorID, &q.Creator, &q.Slug, &q.Kind, &q.Message, &q.PriceINR, &q.Status,
-		jsonInto{&q.Result}, jsonInto{&q.Snap}, &q.CreatedAt, &q.ExpiresAt, &q.Deal, &q.IsNew)
+		jsonInto{&q.Result}, jsonInto{&q.Snap}, &q.CreatedAt, &q.ExpiresAt, &q.Deal, &q.IsNew, &q.BrandStatus, &q.Listed)
 	return q, err
 }
 
