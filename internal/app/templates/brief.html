@@ -1,6 +1,7 @@
 {{define "heading"}}{{.M.Title}}{{end}}
 {{define "content"}}{{$m := .M}}
 <h1>{{$m.Title}}</h1><p class="lead">{{$m.Company}} pays up to {{rupees $m.BudgetINR}} on {{platform $m.Platform}}{{if $m.Deadline.Valid}}, by {{day $m.Deadline.Time}}{{end}}</p>
+<p><span class="checked">Verified business</span>{{if $m.BrandRating}}, rated {{printf "%.1f" $m.BrandRating}} of 5 by creators{{else}}, not rated by creators yet{{end}}</p>
 <div class="split two"><section><h2>The job</h2><p class="lines">{{$m.Details}}</p><p><b>You make:</b> {{$m.Deliverables}}</p><h2>Who they want</h2>{{template "wants" $m.Brief}}</section>
 <section class="ledger"><h2>Your match</h2>
 {{with $m.Result}}<div class="scoreline">{{template "score" .}}{{template "strip" .}}</div>{{template "factors" .}}{{else}}<p>You have no checked {{platform $m.Platform}} numbers yet. <a href="/creator">Connect an account or book a call</a> to see your match.</p>{{end}}</section></div>

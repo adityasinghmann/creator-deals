@@ -15,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/adityasinghmann/creator-deals/internal/match"
 )
@@ -53,6 +54,7 @@ var notices = map[string]string{
 	"reopened":     "Brief open again.",
 	"updated":      "Deal updated.",
 	"reviewed":     "Review saved.",
+	"reported":     "Report sent. An admin will look at it and answer here.",
 	"recorded":     "Numbers recorded and creator marked as checked.",
 }
 
@@ -123,9 +125,11 @@ func (a *App) Handler() http.Handler {
 	on("POST /requests/{id}/messages", "any", a.messageSend)
 	on("POST /requests/{id}/deal", "any", a.dealStep)
 	on("POST /requests/{id}/review", "any", a.reviewSave)
+	on("POST /requests/{id}/report", "any", a.reportSave)
 
 	on("GET /admin", "admin", a.adminHome)
 	on("POST /admin/brands/{id}", "admin", a.adminBrand)
+	on("POST /admin/reports/{id}", "admin", a.adminReport)
 	on("GET /admin/calls/{id}", "admin", a.adminCall)
 	on("POST /admin/calls/{id}/schedule", "admin", a.adminCallSchedule)
 	on("POST /admin/calls/{id}/record", "admin", a.adminCallRecord)
@@ -164,9 +168,33 @@ func securityHeaders(next http.Handler) http.Handler {
 	})
 }
 
+// checkInput refuses text the database cannot store, once for every page.
+func checkInput(r *http.Request) error {
+	var tooBig *http.MaxBytesError
+	if err := r.ParseForm(); errors.As(err, &tooBig) {
+		return userError{http.StatusRequestEntityTooLarge, "That is too much text to send at once."}
+	} else if err != nil {
+		return userError{http.StatusBadRequest, "The form could not be read. Go back and try again."}
+	}
+	ok := func(s string) bool { return utf8.ValidString(s) && !strings.Contains(s, "\x00") }
+	good := ok(r.URL.Path)
+	for _, values := range r.Form {
+		for _, v := range values {
+			good = good && ok(v)
+		}
+	}
+	if !good {
+		return userError{http.StatusBadRequest, "The text has characters that cannot be read. Type it again instead of pasting."}
+	}
+	return nil
+}
+
 func (a *App) wrap(role string, h handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		u, err := a.currentUser(r)
+		if err == nil {
+			err = checkInput(r)
+		}
 		if err == nil {
 			switch {
 			case role == "":

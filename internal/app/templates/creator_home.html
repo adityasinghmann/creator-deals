@@ -20,6 +20,7 @@
   {{if .Connected}}
     <form method="post" action="/connect/{{.Platform}}/sync"><button class="button">Update now</button></form>
     {{if .Problem}}<a class="button" href="/connect/{{.Platform}}">Connect again</a>{{end}}
+    {{with .Snap}}{{if not .TopCities}}<a class="button" href="/creator/call?platform={{$p}}">Add cities on a call</a>{{end}}{{end}}
     <form method="post" action="/connect/{{.Platform}}/remove" data-confirm="Disconnect {{platform .Platform}}? Its numbers are deleted and you lose the matches that depend on them."><button class="plain">Disconnect</button></form>
   {{else}}
     {{if .Available}}<a class="button main" href="/connect/{{.Platform}}">Connect {{platform .Platform}}</a>{{end}}

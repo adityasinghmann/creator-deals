@@ -210,10 +210,11 @@ func Score(c Creator, b Brief) Result {
 
 	res.LocalPct = localPct
 	res.LocalViews = int(math.Round(float64(c.MedianViews) * localPct / 100))
-	switch {
-	case res.Score >= OpenScore && len(res.Blocks) == 0:
+	// The rule uses the rounded score, because that is the one people see.
+	switch shown := float64(res.Rounded()); {
+	case shown >= OpenScore && len(res.Blocks) == 0:
 		res.Access = Open
-	case res.Score >= NearScore:
+	case shown >= NearScore:
 		res.Access = Near
 	default:
 		res.Access = Hidden

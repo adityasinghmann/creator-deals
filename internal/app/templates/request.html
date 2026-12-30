@@ -2,7 +2,7 @@
 {{define "content"}}{{$q := .Q}}{{$brand := eq .Side "brand"}}
 <h1>{{if $brand}}{{$q.Creator}}{{else}}{{$q.Company}}{{end}}</h1><p class="lead">{{if $brand}}<a href="/brand/briefs/{{$q.BriefID}}">{{$q.Title}}</a>{{else}}<a href="/briefs/{{$q.BriefID}}">{{$q.Title}}</a>{{end}}, {{rupees $q.PriceINR}} {{if not .Deal}}{{template "state" $q.State}}{{end}}</p>
 {{with .Deal}}<section><h2>Deal</h2>
-{{if eq .Status "cancelled"}}<p class="block">This deal was cancelled by the {{.CancelledBy}}.</p>{{else}}<ol class="steps">{{range .Steps}}<li class="{{if .Done}}done{{else if .Current}}now{{end}}" {{if .Current}}aria-current="step"{{end}}>{{.Name}}</li>{{end}}</ol>{{end}}
+{{if eq .Status "cancelled"}}<p class="block">This deal was cancelled{{if .CancelledBy}} by the {{.CancelledBy}}{{else}} by our team{{end}}.</p>{{else}}<ol class="steps">{{range .Steps}}<li class="{{if .Done}}done{{else if .Current}}now{{end}}" {{if .Current}}aria-current="step"{{end}}>{{.Name}}</li>{{end}}</ol>{{end}}
 {{with .Feedback}}<p class="block info"><b>Changes asked for:</b> <span class="lines">{{.}}</span></p>{{end}}
 {{with .DraftURL}}<p>Draft: <a href="{{.}}" rel="noopener noreferrer nofollow">{{.}}</a></p>{{end}}{{with .LiveURL}}<p>Post: <a href="{{.}}" rel="noopener noreferrer nofollow">{{.}}</a></p>{{end}}{{if .ResultViews}}<p>{{short .ResultViews}} views, reported by the creator</p>{{end}}
 <form method="post" action="/requests/{{$q.ID}}/deal" class="stack form">
@@ -13,6 +13,8 @@
 {{else if eq .Status "paid"}}{{if $brand}}<p>Waiting for the creator to confirm the money arrived.</p>{{else}}<p>The brand says it has paid. Check your bank before you confirm.</p><label>Views so far <small>Optional</small><input name="views" inputmode="numeric"></label><button class="button main" name="step" value="confirmed">Money received</button>{{end}}{{end}}</form>
 {{if or (eq .Status "agreed") (eq .Status "in_review") (eq .Status "approved")}}<form method="post" action="/requests/{{$q.ID}}/deal" data-confirm="Cancel this deal? {{if not $brand}}It lowers your reliability score. {{end}}This cannot be undone."><button class="plain" name="step" value="cancel">Cancel deal</button></form>{{end}}
 {{if eq .Status "complete"}}{{range $.Reviews}}<p><b>{{if eq .Author "brand"}}{{$q.Company}}{{else}}{{$q.Creator}}{{end}}</b> gave {{.Rating}} of 5. {{.Comment}}</p>{{end}}{{if not $.Reviewed}}<form method="post" action="/requests/{{$q.ID}}/review" class="stack form"><label>Rating<select name="rating"><option value="5">5, excellent</option><option value="4">4, good</option><option value="3">3, fine</option><option value="2">2, poor</option><option value="1">1, bad</option></select></label><label>Comment <small>Optional</small><textarea name="comment" rows="2" maxlength="500"></textarea></label><button class="button main">Save review</button></form>{{end}}{{end}}
+{{range $.Reports}}<div class="callbox"><p><b>Your report from {{day .At}}:</b> <span class="lines">{{.Body}}</span></p><p>{{if .Closed}}<b>Answer:</b> <span class="lines">{{.Answer}}</span>{{else}}An admin will answer here.{{end}}</p></div>{{end}}
+{{if $.CanReport}}<details><summary>Report a problem</summary><form method="post" action="/requests/{{$q.ID}}/report" class="stack form"><label>What went wrong <small>For example, the money has not arrived. Only our team reads this.</small><textarea name="text" rows="3" required minlength="10" maxlength="1000"></textarea></label><button class="button">Send report</button></form></details>{{end}}
 </section>
 <section id="chat"><h2>Chat</h2><ol class="chat" data-chat="/requests/{{$q.ID}}/messages" aria-live="polite">{{range $.Messages}}<li data-id="{{.ID}}" class="{{if .Mine}}mine{{end}}"><p>{{.Body}}</p><time>{{.At}}</time></li>{{end}}</ol>
 <form method="post" action="/requests/{{$q.ID}}/messages" class="stack"><label>Message<textarea name="body" rows="2" required maxlength="2000"></textarea></label><button class="button">Send message</button></form></section>{{end}}
@@ -22,4 +24,4 @@
 {{else if $q.Waiting}}<p class="quiet">Waiting for an answer until {{clock $q.ExpiresAt}}.</p>{{end}}</section>
 
 <section class="ledger"><h2>Match when it was sent</h2><div class="scoreline">{{template "score" $q.Result}}{{template "strip" $q.Result}}</div>{{template "factors" $q.Result}}
-<details><summary>All numbers from {{day $q.Snap.CapturedAt}}</summary>{{template "numbers" $q.Snap}}</details>{{if $brand}}<p><a href="/c/{{$q.Slug}}">Media kit today</a></p>{{end}}</section>{{end}}
+<details><summary>All numbers from {{day $q.Snap.CapturedAt}}</summary>{{template "numbers" $q.Snap}}</details>{{if and $brand $q.Listed}}<p><a href="/c/{{$q.Slug}}">Media kit today</a></p>{{end}}</section>{{end}}

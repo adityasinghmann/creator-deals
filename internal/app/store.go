@@ -202,20 +202,28 @@ type Brief struct {
 	Deadline     sql.NullTime
 	Status       string
 	CreatedAt    time.Time
+	BrandRating  float64 // average from creators, 0 when nobody has rated
+}
+
+// Past is true once the deadline day is over in India.
+func (b Brief) Past() bool {
+	return b.Deadline.Valid && b.Deadline.Time.Format(time.DateOnly) < time.Now().In(ist).Format(time.DateOnly)
 }
 
 const briefColumns = `b.id, b.brand_id, br.company, br.status, b.title, b.details, b.deliverables, b.platform, b.budget_inr, b.region,
-	b.min_local_pct, b.gender, b.min_gender_pct, b.age, b.min_age_pct, b.min_views, b.niches, b.languages, b.must, b.deadline, b.status, b.created_at`
+	b.min_local_pct, b.gender, b.min_gender_pct, b.age, b.min_age_pct, b.min_views, b.niches, b.languages, b.must, b.deadline, b.status, b.created_at,
+	(select coalesce(avg(v.rating), 0) from app.reviews v join app.deals d on d.id = v.deal_id join app.requests q on q.id = d.request_id
+	   join app.briefs b2 on b2.id = q.brief_id where b2.brand_id = b.brand_id and v.author = 'creator')`
 
 const briefTables = ` app.briefs b join app.brands br on br.user_id = b.brand_id `
 
 // liveBrief is a brief creators can see and answer.
-const liveBrief = ` b.status = 'open' and br.status = 'verified' and (b.deadline is null or b.deadline >= current_date) `
+const liveBrief = ` b.status = 'open' and br.status = 'verified' and (b.deadline is null or b.deadline >= (now() at time zone 'Asia/Kolkata')::date) `
 
 func (b *Brief) fields() []any {
 	return []any{&b.ID, &b.BrandID, &b.Company, &b.BrandStatus, &b.Title, &b.Details, &b.Deliverables, &b.Platform, &b.BudgetINR, &b.Region,
 		&b.MinLocalPct, &b.Gender, &b.MinGenderPct, &b.Age, &b.MinAgePct, &b.MinViews, pq.Array(&b.Niches), pq.Array(&b.Languages),
-		pq.Array(&b.Must), &b.Deadline, &b.Status, &b.CreatedAt}
+		pq.Array(&b.Must), &b.Deadline, &b.Status, &b.CreatedAt, &b.BrandRating}
 }
 
 func (b Brief) match() match.Brief {
@@ -235,12 +243,31 @@ func getBrief(ctx context.Context, q querier, id int64) (Brief, error) {
 	return b, notFound(err)
 }
 
-func saveMatch(ctx context.Context, q querier, briefID, creatorID int64, r match.Result) error {
+// lockScores lets one transaction at a time rewrite scores. Without it, a brief
+// posted at the same moment as a profile change can miss that creator, because
+// neither transaction sees the other's work.
+func lockScores(ctx context.Context, q querier) error {
+	_, err := q.ExecContext(ctx, `select pg_advisory_xact_lock(7261002)`)
+	return err
+}
+
+// scores collects results so they are written in one statement.
+type scores struct {
+	briefs, creators []int64
+	points           []float64
+	access, details  []string
+}
+
+func (s *scores) add(briefID, creatorID int64, r match.Result) {
+	s.briefs, s.creators = append(s.briefs, briefID), append(s.creators, creatorID)
+	s.points, s.access, s.details = append(s.points, r.Score), append(s.access, r.Access), append(s.details, toJSON(r))
+}
+
+func (s *scores) save(ctx context.Context, q querier) error {
 	_, err := q.ExecContext(ctx, `
-		insert into app.matches (brief_id, creator_id, score, access, detail) values ($1, $2, $3, $4, $5)
-		on conflict (brief_id, creator_id) do update
-		set score = excluded.score, access = excluded.access, detail = excluded.detail, computed_at = now()`,
-		briefID, creatorID, r.Score, r.Access, toJSON(r))
+		insert into app.matches (brief_id, creator_id, score, access, detail)
+		select * from unnest($1::bigint[], $2::bigint[], $3::numeric[], $4::text[], $5::jsonb[])`,
+		pq.Array(s.briefs), pq.Array(s.creators), pq.Array(s.points), pq.Array(s.access), pq.Array(s.details))
 	return err
 }
 
@@ -260,6 +287,9 @@ func candidates(ctx context.Context, q querier, platform string) ([]candidate, e
 
 // rescoreBrief matches one brief against every creator on its platform.
 func rescoreBrief(ctx context.Context, q querier, id int64) error {
+	if err := lockScores(ctx, q); err != nil {
+		return err
+	}
 	b, err := getBrief(ctx, q, id)
 	if err != nil {
 		return err
@@ -271,16 +301,18 @@ func rescoreBrief(ctx context.Context, q querier, id int64) error {
 	if _, err := q.ExecContext(ctx, `delete from app.matches where brief_id = $1`, id); err != nil {
 		return err
 	}
+	var out scores
 	for _, c := range list {
-		if err := saveMatch(ctx, q, id, c.ID, score(c.Creator, c.Snap, b)); err != nil {
-			return err
-		}
+		out.add(id, c.ID, score(c.Creator, c.Snap, b))
 	}
-	return nil
+	return out.save(ctx, q)
 }
 
 // rescoreCreator matches one creator against every live brief.
 func rescoreCreator(ctx context.Context, q querier, id int64) error {
+	if err := lockScores(ctx, q); err != nil {
+		return err
+	}
 	c, err := getCreator(ctx, q, "c.user_id = $1", id)
 	if err != nil {
 		return err
@@ -299,14 +331,13 @@ func rescoreCreator(ctx context.Context, q querier, id int64) error {
 	if _, err := q.ExecContext(ctx, `delete from app.matches where creator_id = $1`, id); err != nil {
 		return err
 	}
+	var out scores
 	for _, b := range briefs {
 		if s, ok := snaps[b.Platform]; ok {
-			if err := saveMatch(ctx, q, b.ID, id, score(c, s, b)); err != nil {
-				return err
-			}
+			out.add(b.ID, id, score(c, s, b))
 		}
 	}
-	return nil
+	return out.save(ctx, q)
 }
 
 func notFound(err error) error {
