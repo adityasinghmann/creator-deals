@@ -1,0 +1,16 @@
+{{define "heading"}}Find creators{{end}}
+{{define "content"}}<h1>Find creators</h1>
+<form method="get" class="filters">
+<label>Search<input name="q" value="{{.Q.Get "q"}}" placeholder="Name or account"></label>
+{{if .Briefs}}<label>Score for a brief<select name="brief"><option value="">No brief</option>{{range .Briefs}}<option value="{{.ID}}" {{if and $.Brief (eq .ID $.Brief.ID)}}selected{{end}}>{{.Title}}</option>{{end}}</select></label>{{end}}
+<label>Audience in<select name="region">{{range regions}}<option value="{{.Key}}" {{if eq .Key $.Region}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label>At least, %<input name="local" inputmode="numeric" value="{{.Q.Get "local"}}" placeholder="30"></label>
+<label>Typical views from<input name="views" inputmode="numeric" value="{{.Q.Get "views"}}" placeholder="10000"></label>
+<label>Price up to<input name="price" inputmode="numeric" value="{{.Q.Get "price"}}" placeholder="10000"></label>
+<label>Topic<select name="niche"><option value="">Any</option>{{range niches}}<option {{if eq . ($.Q.Get "niche")}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Language<select name="language"><option value="">Any</option>{{range langs}}<option {{if eq . ($.Q.Get "language")}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Platform<select name="platform"><option value="">Any</option><option value="instagram" {{if eq (.Q.Get "platform") "instagram"}}selected{{end}}>Instagram</option><option value="youtube" {{if eq (.Q.Get "platform") "youtube"}}selected{{end}}>YouTube</option></select></label>
+<label>Checked by<select name="checked"><option value="">Either way</option><option value="login" {{if eq (.Q.Get "checked") "login"}}selected{{end}}>Login</option><option value="call" {{if eq (.Q.Get "checked") "call"}}selected{{end}}>Call</option></select></label>
+<button class="button">Search</button></form>
+<p class="quiet">{{.Total}} {{if eq .Total 1}}creator{{else}}creators{{end}}, {{if .Brief}}best match first{{else}}most views in {{region .Region}} first{{end}}.{{if gt .Total 60}} Showing 60. Add a filter to narrow it down.{{end}}</p>
+<ul class="rows">{{range .List}}<li><a class="row" href="/c/{{.Slug}}">{{with .Result}}{{template "score" .}}{{end}}<span class="grow"><b>{{.Name}}</b> {{if .IsNew}}<span class="tag">New creator</span>{{end}}<span>{{join .Niches}}, {{join .Languages}}{{if .PriceINR}}, {{rupees .PriceINR}} a post{{end}}</span><span class="checked {{.Snap.Source}}">{{.Snap.Badge}}</span></span><span class="side"><b>{{short .LocalViews}}</b><span>views in {{region $.Region}} ({{pct .LocalPct}} of {{short .Snap.MedianViews}})</span></span></a></li>{{else}}<li class="quiet">No creator matches these filters. Lower the audience share or the views and search again.</li>{{end}}</ul>{{end}}

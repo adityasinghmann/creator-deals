@@ -1,0 +1,32 @@
+{{define "layout"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{block "heading" .}}Creator Deals{{end}} | Creator Deals</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/icon.svg">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <a class="brand" href="/">Creator Deals</a>
+  <nav aria-label="Main">
+  {{with .User}}
+    {{if eq .Role "creator"}}<a href="/creator">Home</a><a href="/briefs">Find briefs</a><a href="/creator/profile">Profile</a>{{end}}
+    {{if eq .Role "brand"}}<a href="/brand">Home</a><a href="/creators">Find creators</a><a href="/brand/profile">Business</a>{{end}}
+    {{if eq .Role "admin"}}<a href="/admin">Admin</a>{{end}}
+    <form method="post" action="/logout"><button class="plain">Log out</button></form>
+  {{else}}
+    <a href="/login">Log in</a>
+  {{end}}
+  </nav>
+</header>
+{{with .Notice}}<p class="notice" role="status">{{.}}</p>{{end}}
+<main id="main">
+{{template "content" .}}
+</main>
+<footer><a href="/privacy">Privacy</a>{{with .Contact}}<a href="mailto:{{.}}">Contact</a>{{end}}</footer>
+</body>
+</html>{{end}}

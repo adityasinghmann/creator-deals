@@ -1,0 +1,13 @@
+{{define "heading"}}{{.M.Title}}{{end}}
+{{define "content"}}{{$m := .M}}
+<h1>{{$m.Title}}</h1><p class="lead">{{$m.Company}} pays up to {{rupees $m.BudgetINR}} on {{platform $m.Platform}}{{if $m.Deadline.Valid}}, by {{day $m.Deadline.Time}}{{end}}</p>
+<div class="split two"><section><h2>The job</h2><p class="lines">{{$m.Details}}</p><p><b>You make:</b> {{$m.Deliverables}}</p><h2>Who they want</h2>{{template "wants" $m.Brief}}</section>
+<section class="ledger"><h2>Your match</h2>
+{{with $m.Result}}<div class="scoreline">{{template "score" .}}{{template "strip" .}}</div>{{template "factors" .}}{{else}}<p>You have no checked {{platform $m.Platform}} numbers yet. <a href="/creator">Connect an account or book a call</a> to see your match.</p>{{end}}</section></div>
+{{if $m.RequestID.Valid}}<p><a class="button main" href="/requests/{{$m.RequestID.Int64}}">Open your request</a></p>
+{{else if $m.CanSend}}<section><h2>Send a request</h2>
+{{if .Left}}<form method="post" action="/briefs/{{$m.ID}}/request" class="stack form"><label>Your idea <small>What you would make for them, 20 characters or more</small><textarea name="message" rows="5" required minlength="20" maxlength="1000"></textarea></label><label>Your price in rupees<input name="price" inputmode="numeric" required value="{{if .Creator.PriceINR}}{{.Creator.PriceINR}}{{end}}"></label><button class="button main">Send request</button><p class="quiet">{{.Left}} of 10 requests left this week. Chat opens if they accept.</p></form>
+{{else}}<p>You have used your 10 requests for this week.</p>{{end}}</section>
+{{else if $m.Result}}<p>You can send a request once your match reaches 60 and you meet at least half of every must.</p>{{end}}
+{{if not $m.RequestID.Valid}}<form method="post" action="/briefs/{{$m.ID}}/save">{{if $m.Saved}}<input type="hidden" name="remove" value="1"><button class="plain">Remove from saved</button>{{else}}<button class="plain">Save this brief</button>{{end}}</form>{{end}}
+{{end}}

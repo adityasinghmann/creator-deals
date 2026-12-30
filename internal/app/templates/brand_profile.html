@@ -1,0 +1,13 @@
+{{define "heading"}}Business{{end}}
+{{define "content"}}<h1>{{if .New}}Tell us about your business{{else}}Your business{{end}}</h1>
+<p>Creators only hear from businesses we have checked. We confirm that the business is real and that you speak for it.</p>
+<form method="post" action="/brand/profile" class="stack form">{{with .Brand}}
+<label>Business name<input name="company" value="{{.Company}}" required maxlength="100"></label>
+<label>City<input name="city" value="{{.City}}" required maxlength="60"></label>
+<label>Website <small>If you have one</small><input name="website" type="url" value="{{.Website}}" placeholder="https://"></label>
+<label>What you sell<textarea name="about" rows="3" maxlength="600">{{.About}}</textarea></label>
+<label>Registration type<select name="reg_type"><option value="gstin" {{if eq .RegType "gstin"}}selected{{end}}>GSTIN</option><option value="udyam" {{if eq .RegType "udyam"}}selected{{end}}>Udyam</option><option value="fssai" {{if eq .RegType "fssai"}}selected{{end}}>FSSAI licence</option><option value="shop" {{if eq .RegType "shop"}}selected{{end}}>Shop licence</option></select></label>
+<label>Registration number<input name="reg_number" value="{{.RegNumber}}" required maxlength="40" autocapitalize="characters"></label>
+<label>How we can confirm it is you <small>For example the phone number on your Google listing, or your business Instagram</small><textarea name="proof_note" rows="2" required maxlength="300">{{.ProofNote}}</textarea></label>{{end}}
+<button class="button main">{{if .New}}Send for checking{{else}}Save business{{end}}</button>
+{{if eq .Brand.Status "verified"}}<p class="quiet">Changing the name, website or registration means we check it again.</p>{{end}}</form>{{end}}

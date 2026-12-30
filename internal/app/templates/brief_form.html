@@ -1,0 +1,17 @@
+{{define "heading"}}Post a brief{{end}}
+{{define "content"}}<h1>Post a brief</h1>
+<form method="post" action="/brand/briefs" class="stack form">
+<label>Title<input name="title" required minlength="5" maxlength="100" placeholder="Show our winter menu to people nearby"></label>
+<label>What the campaign is about<textarea name="details" rows="5" required minlength="20" maxlength="2000"></textarea></label>
+<label>What the creator makes<input name="deliverables" required maxlength="300" placeholder="1 reel and 2 stories"></label>
+<div class="pair"><label>Platform<select name="platform"><option value="instagram">Instagram</option><option value="youtube">YouTube</option></select></label>
+<label>Budget in rupees<input name="budget" inputmode="numeric" required placeholder="8000"></label><label>Deadline <small>Optional</small><input type="date" name="deadline" min="{{.Today}}"></label></div>
+<h2>Who should see it</h2>
+<div class="pair"><label>Area<select name="region">{{range regions}}<option value="{{.Key}}" {{if eq .Key "delhi-ncr"}}selected{{end}}>{{.Name}}</option>{{end}}</select></label><label>Share of audience there, %<input name="min_local_pct" inputmode="numeric" placeholder="50"></label></div>
+<div class="pair"><label>Gender<select name="gender"><option value="">Any</option><option value="female">Female</option><option value="male">Male</option></select></label><label>Share, %<input name="min_gender_pct" inputmode="numeric" placeholder="60"></label></div>
+<div class="pair"><label>Age<select name="age"><option value="">Any</option>{{range ages}}<option>{{.}}</option>{{end}}</select></label><label>Share, %<input name="min_age_pct" inputmode="numeric" placeholder="30"></label></div>
+<label>Typical views on a post<input name="min_views" inputmode="numeric" placeholder="20000"></label>
+<fieldset><legend>Topics <small>Any of these is fine</small></legend><div class="picks">{{range niches}}<label><input type="checkbox" name="niche" value="{{.}}">{{.}}</label>{{end}}</div></fieldset>
+<fieldset><legend>Languages <small>Any of these is fine</small></legend><div class="picks">{{range langs}}<label><input type="checkbox" name="language" value="{{.}}">{{.}}</label>{{end}}</div></fieldset>
+<fieldset><legend>Which of these are a must?</legend><p class="quiet">A creator has to reach at least half of each must. Everything else only changes their score.</p><div class="picks"><label><input type="checkbox" name="must" value="audience" checked>Audience</label><label><input type="checkbox" name="must" value="views">Views</label><label><input type="checkbox" name="must" value="niche">Topic</label><label><input type="checkbox" name="must" value="language">Language</label><label><input type="checkbox" name="must" value="budget">Price within budget</label></div></fieldset>
+<button class="button main">Publish brief</button></form>{{end}}

@@ -1,0 +1,40 @@
+{{define "strip"}}<svg class="strip" viewBox="0 0 100 5" preserveAspectRatio="none" role="img" aria-label="Match {{.Rounded}} of 100">
+{{- range .Segments}}<rect class="slot" x="{{.X}}" y="0" width="{{.Width}}" height="5"/><rect class="got" x="{{.X}}" y="0" width="{{.Fill}}" height="5"/>{{end -}}
+</svg>{{end}}
+
+{{define "score"}}<div class="score{{if eq .Access "open"}} open{{end}}"><b>{{.Rounded}}</b><span>match</span></div>{{end}}
+
+{{define "factors"}}<table class="factors">
+<caption class="hidden">Where the points come from</caption>
+{{range .Factors}}<tr><th scope="row">{{.Label}}</th><td class="num">{{round .Points}} of {{round .Max}}</td><td>{{.Note}}</td></tr>{{end}}
+</table>
+{{range .Blocks}}<p class="block">{{.}}</p>{{end}}{{end}}
+
+{{define "shares"}}<table class="shares">{{range .}}<tr><th scope="row">{{.Name}}</th><td class="num">{{pct .Pct}}</td><td><svg viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="slot" width="100" height="4"/><rect class="got" width="{{.Pct}}" height="4"/></svg></td></tr>{{end}}</table>{{end}}
+
+{{define "numbers"}}
+<p class="checked {{.Source}}">{{.Badge}} on {{day .CapturedAt}}</p>
+<dl class="figures">
+  <div><dt>Typical views</dt><dd>{{short .MedianViews}}</dd></div>
+  <div><dt>Followers</dt><dd>{{short .Followers}}</dd></div>
+  <div><dt>Viewers who interact</dt><dd>{{pct .EngagementPct}}</dd></div>
+</dl>
+<div class="split">
+  <div><h4>Top cities</h4>{{with .TopCities}}{{template "shares" .}}{{else}}<p class="quiet">No city data yet.</p>{{end}}</div>
+  <div><h4>Age</h4>{{with .AgeShares}}{{template "shares" .}}{{else}}<p class="quiet">No age data yet.</p>{{end}}</div>
+  <div><h4>Gender</h4>{{with .GenderShares}}{{template "shares" .}}{{else}}<p class="quiet">No gender data yet.</p>{{end}}</div>
+</div>
+{{range .Notes}}<p class="quiet">{{.}}</p>{{end}}
+{{end}}
+
+{{define "state"}}<span class="state {{.}}">{{if eq . "pending"}}Waiting{{else if eq . "saved"}}Saved for later{{else if eq . "accepted"}}Accepted{{else if eq . "declined"}}Declined{{else if eq . "expired"}}Expired{{else if eq . "agreed"}}Agreed{{else if eq . "in_review"}}Draft sent{{else if eq . "approved"}}Approved{{else if eq . "live"}}Live{{else if eq . "paid"}}Paid{{else if eq . "complete"}}Complete{{else if eq . "cancelled"}}Cancelled{{else}}{{.}}{{end}}</span>{{end}}
+
+{{define "wants"}}<ul class="wants">
+{{if .MinLocalPct}}<li>{{.MinLocalPct}}% of the audience in {{region .Region}}{{if has .Must "audience"}} <b>(must)</b>{{end}}</li>{{else}}<li>Audience in {{region .Region}}</li>{{end}}
+{{if .MinGenderPct}}<li>{{.MinGenderPct}}% {{.Gender}}{{if has .Must "audience"}} <b>(must)</b>{{end}}</li>{{end}}
+{{if .MinAgePct}}<li>{{.MinAgePct}}% aged {{.Age}}{{if has .Must "audience"}} <b>(must)</b>{{end}}</li>{{end}}
+{{if .MinViews}}<li>{{short .MinViews}} typical views{{if has .Must "views"}} <b>(must)</b>{{end}}</li>{{end}}
+{{with .Niches}}<li>{{join .}}{{if has $.Must "niche"}} <b>(must)</b>{{end}}</li>{{end}}
+{{with .Languages}}<li>{{join .}}{{if has $.Must "language"}} <b>(must)</b>{{end}}</li>{{end}}
+{{if has .Must "budget"}}<li>Price within budget <b>(must)</b></li>{{end}}
+</ul>{{end}}

@@ -1,0 +1,8 @@
+{{define "heading"}}Home{{end}}
+{{define "content"}}<h1>{{.Brand.Company}}</h1>
+{{if eq .Brand.Status "pending"}}<p class="block info">We are checking your business. You can <a href="/creators">browse creators</a> now, and post briefs and message them once this is done.</p>
+{{else if eq .Brand.Status "rejected"}}<p class="block">We could not verify this business: {{.Brand.Note}} <a href="/brand/profile">Fix the details</a> and we will check again.</p>
+{{else if eq .Brand.Status "frozen"}}<p class="block">This account is frozen: {{.Brand.Note}}</p>
+{{else}}<p><a class="button main" href="/brand/briefs/new">Post a brief</a></p>{{end}}
+<section><h2>Briefs</h2><ul class="rows">{{range .Briefs}}<li><a class="row" href="/brand/briefs/{{.ID}}"><span class="grow"><b>{{.Title}}</b><span>{{rupees .BudgetINR}}, {{platform .Platform}}, {{.Open}} creators fit</span></span>{{if eq .Status "closed"}}<span class="state">Closed</span>{{else if .Waiting}}<span class="state pending">{{.Waiting}} waiting</span>{{else}}<span class="state">No requests waiting</span>{{end}}</a></li>{{else}}<li class="quiet">No briefs yet. A brief tells creators who you want to reach and what you pay.</li>{{end}}</ul></section>
+{{if .Deals}}<section><h2>Deals</h2><ul class="rows">{{range .Deals}}<li><a class="row" href="/requests/{{.ID}}"><span class="grow"><b>{{.Creator}}</b><span>{{.Title}}, {{rupees .PriceINR}}</span></span>{{template "state" .Deal.String}}</a></li>{{end}}</ul></section>{{end}}{{end}}

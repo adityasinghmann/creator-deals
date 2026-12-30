@@ -1,0 +1,12 @@
+{{define "heading"}}Profile{{end}}
+{{define "content"}}<h1>{{if .New}}Set up your profile{{else}}Your profile{{end}}</h1>
+<form method="post" action="/creator/profile" class="stack form">
+<label>Name brands will see<input name="name" value="{{.Creator.Name}}" required maxlength="60"></label>
+<label>Home city<input name="city" value="{{.Creator.HomeCity}}" required maxlength="60"></label>
+<label>About you <small>What you make, in a line or two</small><textarea name="bio" rows="3" maxlength="400">{{.Creator.Bio}}</textarea></label>
+<label>Usual price for one post, in rupees<input name="price" inputmode="numeric" value="{{if .Creator.PriceINR}}{{.Creator.PriceINR}}{{end}}" placeholder="7000"></label>
+<fieldset><legend>Topics <small>Pick up to 4</small></legend><div class="picks">{{range niches}}<label><input type="checkbox" name="niche" value="{{.}}" {{if has $.Creator.Niches .}}checked{{end}}>{{.}}</label>{{end}}</div></fieldset>
+<fieldset><legend>Languages you make content in</legend><div class="picks">{{range langs}}<label><input type="checkbox" name="language" value="{{.}}" {{if has $.Creator.Languages .}}checked{{end}}>{{.}}</label>{{end}}</div></fieldset>
+<label class="check"><input type="checkbox" name="listed" {{if .Creator.Listed}}checked{{end}}>Show my media kit to brands and in search</label>
+<button class="button main">Save profile</button></form>
+{{if not .New}}<p class="quiet">To delete your account, go to <a href="/privacy">Privacy</a>.</p>{{end}}{{end}}

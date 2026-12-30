@@ -1,0 +1,4 @@
+.env
+/creator-deals
+/creator-deals.exe
+*.test

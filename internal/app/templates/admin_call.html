@@ -1,0 +1,14 @@
+{{define "heading"}}Verification call{{end}}
+{{define "content"}}{{with .K}}<h1>Call with {{.Creator}}</h1><p class="lead">{{platform .Platform}} @{{.Handle}}</p><p><b>Times that suit them:</b> <span class="lines">{{.Availability}}</span></p>
+{{if or (eq .Status "done") (eq .Status "cancelled")}}<p class="block info">This call is {{.Status}}.</p>{{else}}
+<section><h2>Set the time</h2>{{if .At.Valid}}<p>Booked for <b>{{clock .At.Time}}</b>. <a href="{{.MeetingURL}}" rel="noopener noreferrer">Join</a></p>{{end}}
+<form method="post" action="/admin/calls/{{.ID}}/schedule" class="stack form"><div class="pair"><label>Date and time, India<input type="datetime-local" name="at" required></label><label>Meeting link<input type="url" name="link" required placeholder="https://meet.google.com/" value="{{.MeetingURL}}"></label></div><button class="button">Save time</button></form></section>
+<section><h2>Write down the numbers</h2><form method="post" action="/admin/calls/{{.ID}}/record" class="stack form">
+<fieldset><legend>Check these live, on their shared screen</legend><label class="check"><input type="checkbox" name="saw_account">The account shown is @{{.Handle}}</label><label class="check"><input type="checkbox" name="saw_refresh">They refreshed Insights while I watched</label><label class="check"><input type="checkbox" name="saw_cities">They opened the city list and scrolled through it</label></fieldset>
+<label>Followers or subscribers<input name="followers" inputmode="numeric" required></label>
+<label>Views on the last 10 to 12 posts older than two days <small>One per line. 12400 and 12.4K both work. We use the middle value.</small><textarea name="views" rows="8" required></textarea></label>
+<div class="pair"><label>Accounts reached, last 30 days <small>For YouTube, views</small><input name="reached" inputmode="numeric" required></label><label>Interactions, last 30 days <small>For YouTube, likes and comments</small><input name="interactions" inputmode="numeric" required></label></div>
+<label>Cities <small>One per line, as shown, like Delhi 42</small><textarea name="cities" rows="6" required></textarea></label>
+<div class="pair"><label>India, %<input name="india" inputmode="decimal" required></label><label>Female, %<input name="female" inputmode="decimal"></label><label>Male, %<input name="male" inputmode="decimal"></label></div>
+<div class="pair">{{range ages}}<label>{{.}}, %<input name="age_{{.}}" inputmode="decimal"></label>{{end}}</div>
+<label>Private note<input name="note" maxlength="300"></label><button class="button main">Record numbers</button></form></section>{{end}}{{end}}{{end}}

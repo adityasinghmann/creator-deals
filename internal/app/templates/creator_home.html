@@ -1,0 +1,36 @@
+{{define "heading"}}Home{{end}}
+{{define "content"}}
+<h1>Hello, {{.Creator.Name}}</h1>
+{{if .Creator.Listed}}<p>Your media kit: <a href="/c/{{.Creator.Slug}}">{{.Base}}/c/{{.Creator.Slug}}</a></p>{{else}}<p class="quiet">Your media kit is hidden. Turn it on in your profile so brands can find you.</p>{{end}}
+
+{{if .Requests}}<section><h2>Your requests</h2>
+<ul class="rows">{{range .Requests}}<li><a class="row" href="/requests/{{.ID}}"><span class="grow"><b>{{.Title}}</b><span>{{.Company}}, {{rupees .PriceINR}}{{if eq .Kind "invite"}}, they invited you{{end}}</span></span>{{if .Deal.Valid}}{{template "state" .Deal.String}}{{else}}{{template "state" .State}}{{end}}</a></li>{{end}}</ul></section>{{end}}
+
+<section><h2>Briefs you fit</h2>
+{{if not .HasNumbers}}<p>Connect an account or book a call below, and your matches appear here.</p>
+{{else}}<ul class="rows">{{range .Feed}}<li><a class="row" href="/briefs/{{.ID}}">{{with .Result}}{{template "score" .}}{{end}}<span class="grow"><b>{{.Title}}</b><span>{{.Company}}, {{rupees .BudgetINR}}, {{platform .Platform}}</span>{{with .Result}}{{template "strip" .}}{{end}}{{if not .CanSend}}<span class="quiet">Almost there. See what is missing.</span>{{end}}</span></a></li>{{else}}<li class="quiet">No live brief fits you yet. <a href="/briefs">Browse all briefs</a> to see what brands ask for.</li>{{end}}</ul>{{end}}
+</section>
+
+<section><h2>Your numbers</h2>
+{{range .Accounts}}{{$p := .Platform}}<article class="account">
+  <h3>{{platform .Platform}}{{if .Connected}} <span class="quiet">@{{.Handle}}</span>{{end}}</h3>
+  {{with .Problem}}<p class="block">{{.}}</p>{{end}}
+  {{with .Snap}}{{template "numbers" .}}{{else}}<p>No checked numbers yet.</p>{{end}}
+  <div class="actions">
+  {{if .Connected}}
+    <form method="post" action="/connect/{{.Platform}}/sync"><button class="button">Update now</button></form>
+    {{if .Problem}}<a class="button" href="/connect/{{.Platform}}">Connect again</a>{{end}}
+    <form method="post" action="/connect/{{.Platform}}/remove" data-confirm="Disconnect {{platform .Platform}}? Its numbers are deleted and you lose the matches that depend on them."><button class="plain">Disconnect</button></form>
+  {{else}}
+    {{if .Available}}<a class="button main" href="/connect/{{.Platform}}">Connect {{platform .Platform}}</a>{{end}}
+    <a class="button" href="/creator/call?platform={{.Platform}}">Show us on a call</a>
+  {{end}}
+  </div>
+  {{range $.Calls}}{{if eq .Platform $p}}<div class="callbox">
+    {{if eq .Status "scheduled"}}<p>Call on <b>{{clock .At.Time}}</b>. <a href="{{.MeetingURL}}" rel="noopener noreferrer">Join the call</a></p><p class="quiet">Join from the phone or laptop where you are logged in to @{{.Handle}}, and be ready to share your screen.</p>
+    {{else}}<p>Call requested for @{{.Handle}}. We will add a time here.</p>{{end}}
+    <form method="post" action="/creator/call/{{.ID}}/cancel"><button class="plain">Cancel call</button></form></div>{{end}}{{end}}
+</article>{{end}}
+<p class="quiet">Connecting is read-only. We cannot post, read messages or see your password.</p>
+</section>
+{{end}}

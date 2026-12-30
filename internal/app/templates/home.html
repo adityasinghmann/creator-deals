@@ -1,0 +1,21 @@
+{{define "heading"}}Brand deals for local shops and small creators{{end}}
+{{define "content"}}
+<section class="hero">
+  <div>
+    <h1>Local shops and small creators, matched on real audience numbers</h1>
+    <p class="lead">A café in Delhi needs people in Delhi to see its reel. We check where a creator's audience actually lives, then bring the two together.</p>
+    <p class="actions"><a class="button main" href="/login">Join as a creator</a><a class="button" href="/login">Find creators</a></p>
+  </div>
+  <figure class="ledger">
+    <figcaption><strong>A café in Lajpat Nagar</strong> asks for 50% of the audience in Delhi NCR and 20K typical views. <strong>A Hindi food creator</strong> applies.</figcaption>
+    <div class="scoreline">{{template "score" .Demo}}{{template "strip" .Demo}}</div>
+    {{template "factors" .Demo}}
+  </figure>
+</section>
+<section class="split two">
+  <div><h2>If you make content</h2>
+    <ul><li>Log in with Instagram or YouTube once, and your numbers stay current.</li><li>See which brands you already fit, and what is missing for the rest.</li><li>Pitch a brand first. You need a match of 60 or more, so your request gets read.</li></ul></div>
+  <div><h2>If you run a business</h2>
+    <ul><li>Say who you want to reach, what is a must and what is nice to have.</li><li>Requests arrive with the best match on top and the reasons beside it.</li><li>Search by audience city, views, price, topic and language.</li></ul></div>
+</section>
+{{end}}

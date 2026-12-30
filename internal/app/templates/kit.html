@@ -1,0 +1,5 @@
+{{define "heading"}}{{.Creator.Name}}{{end}}
+{{define "content"}}{{with .Creator}}<h1>{{.Name}}</h1><p class="lead">{{.HomeCity}}. {{join .Niches}}. {{join .Languages}}.</p>{{with .Bio}}<p class="lines">{{.}}</p>{{end}}
+<p>{{if .PriceINR}}Usual price {{rupees .PriceINR}} a post. {{end}}{{if .IsNew}}New here, no finished deals yet.{{else}}{{.DealsDone}} finished {{if eq .DealsDone 1}}deal{{else}}deals{{end}}{{if .AvgRating}}, rated {{printf "%.1f" .AvgRating}} of 5 by brands{{end}}.{{end}}</p>{{end}}
+{{range $p, $s := .Snaps}}<article class="account"><h2>{{platform $p}} <span class="quiet">@{{$s.Handle}}</span></h2>{{template "numbers" $s}}</article>{{else}}<p>No checked numbers yet.</p>{{end}}
+{{if .Mine}}<p class="quiet">This is what brands see. {{if .Creator.Listed}}Anyone with the link can open it.{{else}}Only you can open it now, because it is hidden.{{end}}</p>{{end}}{{end}}

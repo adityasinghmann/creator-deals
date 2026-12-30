@@ -1,0 +1,12 @@
+{{define "heading"}}Find briefs{{end}}
+{{define "content"}}<h1>Find briefs</h1>
+<form method="get" class="filters">
+<label>Search<input name="q" value="{{.Q.Get "q"}}" placeholder="Café, skincare, gym"></label>
+<label>Area<select name="region"><option value="">Any</option>{{range regions}}<option value="{{.Key}}" {{if eq .Key ($.Q.Get "region")}}selected{{end}}>{{.Name}}</option>{{end}}</select></label>
+<label>Topic<select name="niche"><option value="">Any</option>{{range niches}}<option {{if eq . ($.Q.Get "niche")}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+<label>Platform<select name="platform"><option value="">Any</option><option value="instagram" {{if eq (.Q.Get "platform") "instagram"}}selected{{end}}>Instagram</option><option value="youtube" {{if eq (.Q.Get "platform") "youtube"}}selected{{end}}>YouTube</option></select></label>
+<label>Budget from<input name="budget" inputmode="numeric" value="{{.Q.Get "budget"}}" placeholder="5000"></label>
+<label class="check"><input type="checkbox" name="qualify" {{if .Q.Get "qualify"}}checked{{end}}>I qualify</label>
+<label class="check"><input type="checkbox" name="saved" {{if .Q.Get "saved"}}checked{{end}}>Saved</label>
+<button class="button">Search</button></form>
+<ul class="rows">{{range .List}}<li><a class="row" href="/briefs/{{.ID}}">{{with .Result}}{{template "score" .}}{{end}}<span class="grow"><b>{{.Title}}</b><span>{{.Company}}, {{rupees .BudgetINR}}, {{platform .Platform}}, {{region .Region}}</span></span>{{if .RequestID.Valid}}<span class="state">Requested</span>{{else if .Saved}}<span class="state">Saved</span>{{end}}</a></li>{{else}}<li class="quiet">No live brief matches these filters. Remove one and search again.</li>{{end}}</ul>{{end}}

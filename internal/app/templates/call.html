@@ -1,0 +1,10 @@
+{{define "heading"}}Verification call{{end}}
+{{define "content"}}<section class="narrow"><h1>Show us your numbers on a call</h1>
+<p>It takes about 10 minutes. You share your screen, open your Insights, and we write down the numbers. We do not record the call.</p>
+<ol><li>Open your account page so we can see the name.</li><li>Open Insights and refresh the page.</li><li>Open Audience and scroll through cities, age and gender.</li></ol>
+<form method="post" action="/creator/call" class="stack">
+<label>Platform<select name="platform"><option value="instagram">Instagram</option><option value="youtube" {{if eq .Platform "youtube"}}selected{{end}}>YouTube</option></select></label>
+<label>Account name<input name="handle" required maxlength="60" placeholder="@yourname"></label>
+<label>Times that suit you<textarea name="availability" rows="3" required maxlength="300" placeholder="Weekdays after 6 pm, or Saturday morning"></textarea></label>
+<button class="button main">Request a call</button></form>
+<p class="quiet">These numbers count for 60 days.</p></section>{{end}}
